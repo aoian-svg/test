@@ -1,0 +1,35 @@
+name: CodeQL Java Quality Check
+
+# Trigger manuale tramite pulsante "Run workflow"
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch da analizzare'
+        required: true
+        default: 'main'
+
+jobs:
+  codeql-quality:
+    name: Analyze Java code quality with CodeQL
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          ref: ${{ github.event.inputs.branch }}
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java
+          queries: ./github/codeql-queries
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Run CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "quality"
