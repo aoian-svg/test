@@ -1,35 +1,46 @@
-name: CodeQL Java Quality Check
+name: CodeQL Java Quality Check (inline query)
 
-# Trigger manuale tramite pulsante "Run workflow"
 on:
   workflow_dispatch:
-    inputs:
-      branch:
-        description: 'Branch da analizzare'
-        required: true
-        default: 'main'
+
+permissions:
+  contents: read
+  security-events: read
 
 jobs:
   codeql-quality:
-    name: Analyze Java code quality with CodeQL
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
-        with:
-          ref: ${{ github.event.inputs.branch }}
+
+      - name: Create CodeQL query
+        run: |
+          mkdir -p temp-queries
+          cat << 'EOF' > temp-queries/LongMethods.ql
+          /**
+           * @name Metodi troppo lunghi
+           * @description Trova metodi Java con più di 50 righe di codice
+           * @kind problem
+           * @tags quality
+           */
+          import java
+          from Method m
+          where m.getNumberOfStatements() > 50
+          select m, "Questo metodo ha più di 50 righe: valuta di suddividerlo in metodi più piccoli."
+          EOF
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: java
-          queries: .github/codeql-queries
+          queries: temp-queries/LongMethods.ql
 
       - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
+        uses: github/codeql-action/autobuild@v4
 
       - name: Run CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: "quality"
